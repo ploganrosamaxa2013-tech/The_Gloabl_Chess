@@ -132,7 +132,8 @@ const $=i=>document.getElementById(i);
 const V={P:100,N:320,B:330,R:500,Q:900,K:0},BC={'!!':'#1baca6','★':'#f2b01e','?':'#e58f2a','??':'#ca3431'},AI_D=3;
 const TGA=window.Telegram&&Telegram.WebApp;if(TGA){TGA.ready();TGA.expand()}
 const ID=((TGA&&TGA.initDataUnsafe&&TGA.initDataUnsafe.user&&TGA.initDataUnsafe.user.id)||'u')+'x'+Math.random().toString(36).slice(2,8);
-const f=(p,m,d)=>fetch(DB+p+'.json',{method:m||'GET',body:d===undefined?undefined:JSON.stringify(d)}).then(r=>r.json()).catch(()=>null);
+let ERR=DB.includes('SIZNING')?'DB manzili kiritilmagan':'';
+const f=(p,m,d)=>fetch(DB+p+'.json',{method:m||'GET',body:d===undefined?undefined:JSON.stringify(d)}).then(async r=>{const j=await r.json().catch(()=>null);if(!r.ok||(j&&j.error)){ERR=(j&&j.error)||('HTTP '+r.status);return null}ERR='';return j}).catch(()=>{ERR='Tarmoq yoki DB manzili xato';return null});
 let b,st,turn,sel,tg=[],last,over,resL,mode,me='w',gid,poll,moves,badge,searching=false,sec=0,sT,sP,busy=0;
 const show=v=>{$('menu').hidden=v!='menu';$('game').hidden=v!='game'};
 function ev(b){let s=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++){const p=b[r][c];if(!p)continue;const t=p[1];
@@ -211,7 +212,7 @@ function render(){
  if(chk)s+=' — Shoh!';
  if(over=='mat')s='Mot!';else if(over=='pat')s='Pat — durang';else if(over=='res')s='Taslim';
  $('st').textContent=s}
-function updUI(){const s=searching;$('bar').hidden=!s;$('bt').textContent='Estimating... '+sec;$('om').textContent=s?'Estimating':'Online Match';document.querySelectorAll('#menu button').forEach(x=>x.disabled=s)}
+function updUI(){const s=searching;$('bar').hidden=!s;$('bt').textContent='Estimating... '+sec+(ERR?' ⚠ '+ERR:'');$('om').textContent=s?'Estimating':'Online Match';document.querySelectorAll('#menu button').forEach(x=>x.disabled=s)}
 function stopT(){clearInterval(sT);clearInterval(sP);updUI()}
 function startSearch(){
  if(searching)return;searching=true;sec=1;updUI();
