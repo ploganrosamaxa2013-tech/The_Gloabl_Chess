@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shaxmat</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#f4f1ea;--fg:#222;--btn:#2f6f4f;--btnfg:#fff;--l:#eeeed2;--d:#769656;--sel:#f6f669}
+@media(prefers-color-scheme:dark){:root{--bg:#1d1f1c;--fg:#eee;--btn:#4b9b72;--btnfg:#10140f}}
+*{box-sizing:border-box}[hidden]{display:none!important}html,body{margin:0;min-height:100%;font-family:system-ui,sans-serif}
+body{background:var(--bg);color:var(--fg);display:flex;flex-direction:column;align-items:center;padding:65px 12px 24px}
+.v{display:flex;flex-direction:column;align-items:center;gap:13px;width:100%}
+h1{margin:15px 0}button{font:inherit;font-weight:700;padding:11px 17px;border:0;border-radius:12px;background:var(--btn);color:var(--btnfg);cursor:pointer}
+button:disabled{opacity:.45}.big{width:min(88vw,340px);height:54px;font-size:1.04rem}
+#top{position:fixed;z-index:20;top:0;left:0;right:0;background:var(--btn);color:white;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+#balance{display:flex;align-items:center;gap:6px}#balance img{width:27px;height:27px;object-fit:contain}
+#bar{position:fixed;top:0;left:0;right:0;z-index:21;background:var(--btn);color:white;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;display:flex;justify-content:center;gap:12px}
+#bar button{padding:2px 10px;background:#0004}
+.split{display:flex;width:min(88vw,340px);height:54px;border:2px solid var(--fg);border-radius:13px;overflow:hidden}
+.split button{flex:1;border-radius:0}.sw{background:white;color:#111}.sb{background:#111;color:white}
+#bd{width:min(94vw,480px);aspect-ratio:1/1;display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:repeat(8,minmax(0,1fr));border:3px solid var(--fg);overflow:hidden;touch-action:manipulation}
+.sq{min-width:0;min-height:0;aspect-ratio:1/1;display:flex;align-items:center;justify-content:center;position:relative;font-size:clamp(20px,9.7vw,55px);line-height:1;overflow:hidden;user-select:none}
+.l{background:var(--l)}.d{background:var(--d)}.sel{box-shadow:inset 0 0 0 100px #f6f66999}.lm{box-shadow:inset 0 0 0 100px #ffeb3c66}.ck{box-shadow:inset 0 0 0 100px #e5484d}
+.tg:after{content:"";position:absolute;width:27%;height:27%;border-radius:50%;background:#14551e88}.tg.cap:after{width:86%;height:86%;background:none;border:4px solid #14551e88}
+.pieceSkin{width:86%;height:86%;object-fit:contain;z-index:1;pointer-events:none}.pieceGlyph{z-index:1}
+.w{color:white;text-shadow:0 0 2px #000,0 0 3px #000}.b{color:#111;text-shadow:0 0 1px white}
+#st{min-height:25px;text-align:center;font-weight:700}
+.card{background:var(--bg);border:1px solid #8885;border-radius:16px;padding:18px;text-align:center;width:min(90vw,390px)}
+input{width:min(88vw,320px);padding:13px;border:1px solid #888;border-radius:10px;background:var(--bg);color:var(--fg);font:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+#piecePicker{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:min(92vw,390px)}
+.pick{background:#8882;color:var(--fg);border:2px solid transparent;min-height:90px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.pick.active{border-color:var(--btn)}.pick span{font-size:36px}
+.small{font-size:12px;opacity:.8}.skinPreview{width:46px;height:46px;object-fit:contain}
+#ov{position:fixed;inset:0;z-index:30;background:#0009;display:flex;align-items:center;justify-content:center}
+#ov .card{max-width:88vw}
+table{border-collapse:collapse;width:min(94vw,440px)}td,th{padding:8px;border-bottom:1px solid #8886;text-align:left}
+.tabs button{padding:8px 12px}
+</style>
+</head>
+<body>
+<div id="top"><span>♟ Shaxmat</span><span id="balance"><span>🪙</span><b id="points">0</b></span></div>
+<div id="bar" hidden><span id="bt">Qidirilmoqda...</span><button id="bx">✕</button></div>
+
+<div id="menu" class="v">
+<h1>♟ Shaxmat</h1>
+<button id="om" class="big">Online Match</button>
+<button id="privateBtn" class="big">Private Server</button>
+<div id="ai" class="split"><button class="sw" data-c="w">Vs AI — Oq</button><button class="sb" data-c="b">Vs AI — Qora</button></div>
+<button id="skinsBtn" class="big">Skins</button>
+<button id="leaderBtn" class="big">Leaderboard</button>
+</div>
+
+<div id="difficulty" class="v" hidden>
+<h2>AI qiyinligini tanlang</h2>
+<button class="big diff" data-d="easy">Easy</button><button class="big diff" data-d="medium">Medium</button><button class="big diff" data-d="hard">Hard</button><button class="big diff" data-d="master">Master</button>
+<button id="diffBack">Back</button>
+</div>
+
+<div id="skinsScreen" class="v" hidden>
+<h2>Skins</h2><div class="small">Skin qo‘ymoqchi bo‘lgan donani tanlang</div>
+<div id="piecePicker">
+<button class="pick active" data-piece="P"><span>♟</span><small>Piyoda</small></button>
+<button class="pick" data-piece="N"><span>♞</span><small>Ot</small></button>
+<button class="pick" data-piece="B"><span>♝</span><small>Fil</small></button>
+<button class="pick" data-piece="R"><span>♜</span><small>Rux</small></button>
+<button class="pick" data-piece="Q"><span>♛</span><small>Farzin</small></button>
+<button class="pick" data-piece="K"><span>♚</span><small>Qirol</small></button>
+</div>
+<div id="skinCurrent">Tanlangan: Piyoda</div>
+<input id="skinUrl" type="url" placeholder="PNG rasmning to‘g‘ridan-to‘g‘ri linki">
+<button id="uploadSkin" class="big">Upload</button><button id="defaultSkin" class="big">Default Skin</button>
+<div id="skinMsg" class="small">Rasm havolasi ochiq PNG bo‘lishi kerak.</div>
+<button id="skinsBack">Back</button>
+</div>
+
+<div id="leaderScreen" class="v" hidden>
+<h2>Leaderboard</h2>
+<div class="row tabs"><button data-tab="global">Global</button><button data-tab="country">Country</button><button data-tab="city">City</button></div>
+<div id="leaderInfo" class="small">Reyting yuklanmoqda...</div><table><thead><tr><th>#</th><th>Player</th><th>Points</th></tr></thead><tbody id="leaderRows"></tbody></table>
+<button id="leaderBack">Back</button>
+</div>
+
+<div id="privateScreen" class="v" hidden>
+<h2>Private Server</h2><button id="createRoom" class="big">Create Private Server</button>
+<input id="roomCodeInput" maxlength="5" placeholder="5 belgili xona kodi">
+<button id="joinRoom" class="big">Join Server</button><button id="privateBack">Back</button><div id="privateMessage"></div>
+</div>
+<div id="roomScreen" class="v" hidden>
+<h2>Private Room</h2><div>Xona kodi:</div><h1 id="roomCodeDisplay"></h1><button id="copyRoomCode">Copy Code</button>
+<div class="row"><div class="card"><b>Me</b><div id="hostStatus">Waiting...</div></div><div class="card" id="friendCard" hidden><b>Friend</b><div id="friendStatus">Waiting...</div></div></div>
+<div id="roomMessage">Do‘stingizni kutyapmiz...</div><button id="readyButton" class="big">Start</button><button id="leaveRoom">Back</button>
+</div>
+<div id="game" class="v" hidden><div id="st"></div><div id="bd"></div><button id="mm">Main menu</button></div>
+<div id="ov" hidden><div class="card"><h2 id="ot"></h2><div class="row"><button id="o1">Main menu</button><button id="o2">Play Again</button></div></div></div>
+
+<script>
+const DB='https://chess-online-servers-default-rtdb.firebaseio.com';
+const TGA=window.Telegram&&Telegram.WebApp;if(TGA){TGA.ready();TGA.expand()}
+const uid=(TGA&&TGA.initDataUnsafe&&TGA.initDataUnsafe.user&&TGA.initDataUnsafe.user.id)||localStorage.getItem('chess_uid')||('u'+Math.random().toString(36).slice(2));
+localStorage.setItem('chess_uid',uid);
+const ID=String(uid);
+const $=id=>document.getElementById(id);
+let ERR='';
+async function f(path,method='GET',data){try{let r=await fetch(DB+path+'.json',{method,headers:{'Content-Type':'application/json'},body:data===undefined?undefined:JSON.stringify(data)});let j=await r.json();ERR='';return j}catch(e){ERR='Firebase/tarmoq xatosi';return null}}
+const pieces={K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'};
+const N=[[1,2],[2,1],[-1,2],[-2,1],[1,-2],[2,-1],[-1,-2],[-2,-1]],D=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]],inside=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
+let board,state,turn,selected=null,targets=[],lastMove=null,over=null,resigner=null,mode='ai',mySide='w',gameId=null,poll=null,moveCount=0;
+let aiSide='w',aiDepth=2,searching=false,searchTimer=null,searchSec=0,searchBusy=false;
+let roomCode=null,roomRole=null,roomPoll=null,roomStarted=false,roomReady=false;
+let selectedSkinPiece='P',skins=JSON.parse(localStorage.getItem('chess_skins')||'{}'),skinBySide={w:{},b:{}},points=Number(localStorage.getItem('chess_points')||0),loc={country:'Unknown',city:'Unknown'};
+let pointsAwarded=false,remoteLeaveHandled=false;
+function show(page){['menu','difficulty','skinsScreen','leaderScreen','privateScreen','roomScreen','game'].forEach(x=>$(x).hidden=x!==page);$('top').hidden=page==='game';}
+function updatePoints(){ $('points').textContent=points;localStorage.setItem('chess_points',String(points)); }
+function startPosition(){let row=['R','N','B','Q','K','B','N','R'];board=[row.map(x=>'b'+x),Array(8).fill('bP'),...Array.from({length:4},()=>Array(8).fill(null)),Array(8).fill('wP'),row.map(x=>'w'+x)];state={castle:{wK:1,wQ:1,bK:1,bQ:1},ep:null};turn='w';selected=null;targets=[];lastMove=null;over=null;moveCount=0;pointsAwarded=false;remoteLeaveHandled=false}
+function attacked(b,r,c,by){let pd=by==='w'?1:-1;for(let dc of[-1,1]){let y=r+pd,x=c+dc;if(inside(y,x)&&b[y][x]===by+'P')return true}for(let[dr,dc]of N){let y=r+dr,x=c+dc;if(inside(y,x)&&b[y][x]===by+'N')return true}for(let[dr,dc]of D){let y=r+dr,x=c+dc;if(inside(y,x)&&b[y][x]===by+'K')return true;while(inside(y,x)){let q=b[y][x];if(q){if(q[0]===by){let t=q[1];if(t==='Q'||(t==='R'&&(!dr||!dc))||(t==='B'&&dr&&dc))return true}break}y+=dr;x+=dc}}return false}
+function kingPos(b,col){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]===col+'K')return[r,c];return null}
+function check(b,col){let p=kingPos(b,col);return p?attacked(b,p[0],p[1],col==='w'?'b':'w'):false}
+function pseudo(b,s,r,c){let p=b[r][c],col=p[0],t=p[1],opp=col==='w'?'b':'w',out=[],add=(tr,tc,x={})=>out.push({fr:r,fc:c,tr,tc,...x});
+if(t==='P'){let d=col==='w'?-1:1,start=col==='w'?6:1;if(inside(r+d,c)&&!b[r+d][c]){add(r+d,c);if(r===start&&!b[r+2*d][c])add(r+2*d,c)}for(let dc of[-1,1]){let y=r+d,x=c+dc;if(inside(y,x)&&b[y][x]&&b[y][x][0]===opp)add(y,x);else if(s.ep&&s.ep[0]===y&&s.ep[1]===x)add(y,x,{ep:1})}}
+else if(t==='N'||t==='K'){for(let[dr,dc]of(t==='N'?N:D)){let y=r+dr,x=c+dc;if(inside(y,x)&&(!b[y][x]||b[y][x][0]!==col))add(y,x)}let hr=col==='w'?7:0;if(t==='K'&&r===hr&&c===4&&!attacked(b,hr,4,opp)){if(s.castle[col+'K']&&!b[hr][5]&&!b[hr][6]&&b[hr][7]===col+'R'&&!attacked(b,hr,5,opp))add(hr,6,{castle:1});if(s.castle[col+'Q']&&!b[hr][3]&&!b[hr][2]&&!b[hr][1]&&b[hr][0]===col+'R'&&!attacked(b,hr,3,opp))add(hr,2,{castle:1})}}
+else for(let[dr,dc]of D){if(t==='B'&&!(dr&&dc))continue;if(t==='R'&&dr&&dc)continue;let y=r+dr,x=c+dc;while(inside(y,x)){if(b[y][x]){if(b[y][x][0]!==col)add(y,x);break}add(y,x);y+=dr;x+=dc}}return out}
+function makeMove(b,s,m){let nb=b.map(x=>x.slice()),ns={castle:{...s.castle},ep:null},p=nb[m.fr][m.fc],col=p[0],t=p[1];nb[m.tr][m.tc]=p;nb[m.fr][m.fc]=null;if(m.ep)nb[m.fr][m.tc]=null;if(m.castle){if(m.tc===6){nb[m.tr][5]=nb[m.tr][7];nb[m.tr][7]=null}else{nb[m.tr][3]=nb[m.tr][0];nb[m.tr][0]=null}}if(t==='P'&&(m.tr===0||m.tr===7))nb[m.tr][m.tc]=col+'Q';if(t==='P'&&Math.abs(m.tr-m.fr)===2)ns.ep=[(m.tr+m.fr)/2,m.tc];if(t==='K'){ns.castle[col+'K']=0;ns.castle[col+'Q']=0}for(let[r,c,k]of[[7,0,'wQ'],[7,7,'wK'],[0,0,'bQ'],[0,7,'bK']])if((m.fr===r&&m.fc===c)||(m.tr===r&&m.tc===c))ns.castle[k]=0;return[nb,ns]}
+function legal(b,s,r,c){let col=b[r][c][0];return pseudo(b,s,r,c).filter(m=>!check(makeMove(b,s,m)[0],col))}
+function allLegal(b,s,col){let out=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(b[r][c]&&b[r][c][0]===col)out.push(...legal(b,s,r,c));return out}
+function hasMoves(col){for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(board[r][c]&&board[r][c][0]===col&&legal(board,state,r,c).length)return true;return false}
+const val={P:100,N:320,B:330,R:500,Q:900,K:0};
+function evaluate(b){let s=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++){let p=b[r][c];if(p){let v=val[p[1]]+(p[1]==='P'?(p[0]==='w'?6-r:r-1)*5:0);s+=p[0]==='w'?v:-v}}return s}
+function search(b,s,col,depth,alpha,beta){let ms=allLegal(b,s,col);if(!ms.length)return check(b,col)?-100000-depth:0;if(depth===0)return(col==='w'?1:-1)*evaluate(b);let best=-1e9;for(let m of ms){let[nb,ns]=makeMove(b,s,m),score=-search(nb,ns,col==='w'?'b':'w',depth-1,-beta,-alpha);best=Math.max(best,score);alpha=Math.max(alpha,score);if(alpha>=beta)break}return best}
+function aiMove(){if(over||turn===mySide||mode!=='ai')return;let ms=allLegal(board,state,turn);if(!ms.length)return;let scored=ms.map(m=>{let[nb,ns]=makeMove(board,state,m);return -search(nb,ns,turn==='w'?'b':'w',aiDepth-1,-1e8,1e8)}),best=Math.max(...scored),choices=ms.filter((m,i)=>scored[i]>=best-(aiDepth===1?180:10));doMove(choices[Math.floor(Math.random()*choices.length)],false)}
+function getSkin(piece,col){if(mode==='ai'&&col!==mySide)return null;return (skinBySide[col]&&skinBySide[col][piece])||null}
+function render(){let el=$('bd');el.innerHTML='';let kp=!over&&check(board,turn)?kingPos(board,turn):null;for(let i=0;i<8;i++)for(let j=0;j<8;j++){let r=mySide==='b'?7-i:i,c=mySide==='b'?7-j:j,p=board[r][c],cell=document.createElement('div');cell.className='sq '+((r+c)%2?'d':'l');let t=targets.find(m=>m.tr===r&&m.tc===c);if(lastMove&&((lastMove.fr===r&&lastMove.fc===c)||(lastMove.tr===r&&lastMove.tc===c)))cell.classList.add('lm');if(selected&&selected[0]===r&&selected[1]===c)cell.classList.add('sel');if(kp&&kp[0]===r&&kp[1]===c)cell.classList.add('ck');if(t)cell.classList.add('tg'),(p||t.ep)&&cell.classList.add('cap');if(p){let skin=getSkin(p[1],p[0]);if(skin){let img=document.createElement('img');img.className='pieceSkin';img.src=skin;img.alt='';img.onerror=()=>{img.remove();let sp=document.createElement('span');sp.className='pieceGlyph '+p[0];sp.textContent=pieces[p[1]];cell.append(sp)};cell.append(img)}else{let sp=document.createElement('span');sp.className='pieceGlyph '+p[0];sp.textContent=pieces[p[1]];cell.append(sp)}}cell.onclick=()=>clickSquare(r,c);el.append(cell)}$('st').textContent=over==='mate'?'Mot!':over==='draw'?'Durang':(turn===mySide?'Sening yurishing':'Raqib yurishi')+(check(board,turn)?' — Shoh!':'')}
+function clickSquare(r,c){if(over||turn!==mySide)return;let m=targets.find(x=>x.tr===r&&x.tc===c);if(selected&&m){doMove(m,true);return}if(board[r][c]&&board[r][c][0]===turn){selected=[r,c];targets=legal(board,state,r,c)}else{selected=null;targets=[]}render()}
+async function doMove(m,local){let oldTurn=turn;[board,state]=makeMove(board,state,m);lastMove=m;turn=turn==='w'?'b':'w';selected=null;targets=[];moveCount++;if(local&&(mode==='online'||mode==='private'))await f('/games/'+gameId+'/m/'+(moveCount-1),'PUT',''+m.fr+m.fc+m.tr+m.tc);if(!hasMoves(turn))over=check(board,turn)?'mate':'draw';render();if(over)setTimeout(finishGame,300)}
+async function startGame(which,side,id){mode=which;mySide=side;gameId=id;skinBySide={w:{},b:{}};skinBySide[side]={...skins};startPosition();$('ov').hidden=true;show('game');render();clearInterval(poll);
+if(which==='online'||which==='private'){let gd=await f('/games/'+id);if(gd){let opponent=side==='w'?gd.b:gd.w;if(opponent&&opponent!=='guest'&&opponent!==ID){let prof=await f('/players/'+opponent);skinBySide[side==='w'?'b':'w']=prof&&prof.skins?prof.skins:{}}}render();poll=setInterval(syncGame,900)}
+else if(side==='b')setTimeout(aiMove,500)}
+async function syncGame(){if(!gameId||over)return;let d=await f('/games/'+gameId);if(!d)return;let a=d.m?(Array.isArray(d.m)?d.m:Object.keys(d.m).sort((x,y)=>+x-+y).map(k=>d.m[k])):[];for(let i=moveCount;i<a.length;i++){let str=String(a[i]),m=allLegal(board,state,turn).find(x=>''+x.fr+x.fc+x.tr+x.tc===str);if(m)await doMove(m,false)}if(d.r&&!over){over='resign';resigner=d.r;finishGame()}if(mode==='private'&&d.leave&&d.leave!==ID&&!over){over='left';finishGame()}}
+async function finishGame(){clearInterval(poll);let winner=null;if(over==='mate')winner=turn==='w'?'b':'w';if(over==='resign')winner=resigner==='w'?'b':'w';if(over==='left')winner=mySide;if(mode==='online'&&winner&&!pointsAwarded){let delta=winner===mySide?100:-30;points=Math.max(0,points+delta);updatePoints();await f('/players/'+ID,'PATCH',{points,name:playerName,country:loc.country,city:loc.city});pointsAwarded=true}let msg=over==='draw'?'Durang 🤝':over==='left'?'Raqib o‘yinni tark etdi. Sen g‘alaba qozonding! 🏆':winner===mySide?'G‘alaba! 🏆'+(mode==='online'?' +100 Points':''):'Mag‘lubiyat.'+(mode==='online'?' −30 Points':'');$('ot').textContent=msg;$('ov').hidden=false}
+function newSearch(){if(searching)return;searching=true;searchSec=0;$('bar').hidden=false;$('bt').textContent='Raqib qidirilmoqda...';searchTimer=setInterval(()=>{$('bt').textContent='Raqib qidirilmoqda... '+(++searchSec)+'s'},1000);matchTick();searchPoll=setInterval(matchTick,1600)}
+let searchPoll=null;
+async function matchTick(){if(!searching||searchBusy)return;searchBusy=true;try{await f('/queue/'+ID,'PUT',{'.sv':'timestamp'});let inv=await f('/invites/'+ID);if(inv&&inv.g){searching=false;clearInterval(searchTimer);clearInterval(searchPoll);$('bar').hidden=true;await f('/invites/'+ID,'DELETE');startGame('online','b',inv.g);return}let q=await f('/queue')||{},mine=q[ID];if(!mine)return;let arr=Object.entries(q).filter(([k,v])=>k!==ID&&v>=mine-8000).sort((a,b)=>a[1]-b[1]);if(arr.length){let opponent=arr[0][0],g='g'+Date.now()+ID;await f('/games/'+g,'PUT',{w:ID,b:opponent,m:{}});await f('/invites/'+opponent,'PUT',{g});await f('/queue/'+ID,'DELETE');await f('/queue/'+opponent,'DELETE');searching=false;clearInterval(searchTimer);clearInterval(searchPoll);$('bar').hidden=true;startGame('online','w',g)}}finally{searchBusy=false}}
+$('om').onclick=newSearch;$('bx').onclick=()=>{searching=false;clearInterval(searchTimer);clearInterval(searchPoll);$('bar').hidden=true;f('/queue/'+ID,'DELETE')};
+$('ai').querySelectorAll('button').forEach(btn=>btn.onclick=()=>{aiSide=btn.dataset.c;show('difficulty')});
+document.querySelectorAll('.diff').forEach(btn=>btn.onclick=()=>{let d=btn.dataset.d;aiDepth={easy:1,medium:2,hard:3,master:4}[d];startGame('ai',aiSide,null)});
+$('diffBack').onclick=()=>show('menu');
+$('skinsBtn').onclick=()=>{refreshSkinPicker();show('skinsScreen')};$('skinsBack').onclick=()=>show('menu');
+function refreshSkinPicker(){document.querySelectorAll('.pick').forEach(x=>x.classList.toggle('active',x.dataset.piece===selectedSkinPiece));$('skinCurrent').textContent='Tanlangan: '+({P:'Piyoda',N:'Ot',B:'Fil',R:'Rux',Q:'Farzin',K:'Qirol'}[selectedSkinPiece]);$('skinUrl').value=skins[selectedSkinPiece]||''}
+document.querySelectorAll('.pick').forEach(x=>x.onclick=()=>{selectedSkinPiece=x.dataset.piece;refreshSkinPicker()});
+$('uploadSkin').onclick=async()=>{let url=$('skinUrl').value.trim();if(!/^https?:\/\//i.test(url)){ $('skinMsg').textContent='To‘g‘ri rasm havolasini kiriting.';return}let img=new Image();img.onload=async()=>{if(img.naturalWidth<1){$('skinMsg').textContent='Rasm ochilmadi.';return}skins[selectedSkinPiece]=url;localStorage.setItem('chess_skins',JSON.stringify(skins));$('skinMsg').textContent='Skin saqlandi!';await f('/players/'+ID+'/skins/'+selectedSkinPiece,'PUT',url);refreshSkinPicker()};img.onerror=()=>{$('skinMsg').textContent='Bu linkdagi rasmni ochib bo‘lmadi. To‘g‘ridan-to‘g‘ri PNG link kiriting.'};img.src=url};
+$('defaultSkin').onclick=async()=>{delete skins[selectedSkinPiece];localStorage.setItem('chess_skins',JSON.stringify(skins));await f('/players/'+ID+'/skins/'+selectedSkinPiece,'DELETE');$('skinMsg').textContent='Default Skin qaytarildi.';refreshSkinPicker()};
+const playerName=(TGA&&TGA.initDataUnsafe&&TGA.initDataUnsafe.user&&TGA.initDataUnsafe.user.first_name)||'Player';
+async function loadMyProfile(){let old=await f('/players/'+ID);if(old){if(typeof old.points==='number'&&!localStorage.getItem('chess_points'))points=old.points;if(old.skins){skins={...old.skins,...skins};localStorage.setItem('chess_skins',JSON.stringify(skins))}}updatePoints()}
+async function detectLocation(){if(!navigator.geolocation)return; navigator.geolocation.getCurrentPosition(async pos=>{try{let r=await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat='+pos.coords.latitude+'&lon='+pos.coords.longitude);let j=await r.json(),a=j.address||{};loc.country=a.country||'Unknown';loc.city=a.city||a.town||a.village||a.county||'Unknown';await f('/players/'+ID,'PATCH',{country:loc.country,city:loc.city,name:playerName,points})}catch(e){}},()=>{}, {timeout:7000,maximumAge:86400000})}
+let leaderTab='global';
+$('leaderBtn').onclick=()=>{show('leaderScreen');loadLeaderboard('global')};$('leaderBack').onclick=()=>show('menu');
+document.querySelectorAll('[data-tab]').forEach(x=>x.onclick=()=>{leaderTab=x.dataset.tab;loadLeaderboard(leaderTab)});
+async function loadLeaderboard(tab){$('leaderInfo').textContent='Yuklanmoqda...';$('leaderRows').innerHTML='';let all=await f('/players')||{};let rows=Object.entries(all).map(([id,p])=>({id,name:p.name||'Player',points:Number(p.points)||0,country:p.country||'Unknown',city:p.city||'Unknown'}));if(tab==='country'&&loc.country!=='Unknown')rows=rows.filter(x=>x.country===loc.country);if(tab==='city'&&loc.city!=='Unknown')rows=rows.filter(x=>x.city===loc.city);rows.sort((a,b)=>b.points-a.points);$('leaderInfo').textContent=tab==='global'?'Global ranking':tab==='country'?'Country: '+loc.country:'City: '+loc.city;if(!rows.length){$('leaderRows').innerHTML='<tr><td colspan="3">Hozircha o‘yinchilar yo‘q.</td></tr>';return}rows.slice(0,50).forEach((p,i)=>{let tr=document.createElement('tr');tr.innerHTML='<td>'+(i+1)+'</td><td></td><td>'+p.points+'</td>';tr.children[1].textContent=p.name;$('leaderRows').append(tr)})}
+$('privateBtn').onclick=()=>{ $('privateMessage').textContent='';$('roomCodeInput').value='';show('privateScreen')};
+$('privateBack').onclick=()=>show('menu');
+const chars='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';function makeCode(){return Array.from({length:5},()=>chars[Math.random()*chars.length|0]).join('')}
+function pmsg(s){$('privateMessage').textContent=s}
+async function createRoom(){pmsg('Xona yaratilmoqda...');let code;for(let i=0;i<10;i++){let c=makeCode(),v=await f('/privateRooms/'+c);if(v===null&&!ERR){code=c;break}}if(!code){pmsg('Xona yaratilmadi: '+ERR);return}let r=await f('/privateRooms/'+code,'PUT',{host:ID,guest:null,readyHost:false,readyGuest:false,started:false,gid:null});if(r===null){pmsg('Firebase xatosi: '+ERR);return}enterRoom(code,'host')}
+async function joinRoom(){let c=$('roomCodeInput').value.trim().toUpperCase();if(!/^[A-Z0-9]{5}$/.test(c)){pmsg('5 belgili kod kiriting.');return}let r=await f('/privateRooms/'+c);if(!r){pmsg('Xona topilmadi.');return}if(r.started||r.guest&&r.guest!==ID||r.host===ID){pmsg('Xona band yoki o‘yin boshlangan.');return}await f('/privateRooms/'+c,'PATCH',{guest:ID,readyGuest:false});enterRoom(c,'guest')}
+function enterRoom(c,role){roomCode=c;roomRole=role;roomReady=false;roomStarted=false;$('roomCodeDisplay').textContent=c;$('readyButton').disabled=false;$('readyButton').textContent='Start';show('roomScreen');updateRoom();clearInterval(roomPoll);roomPoll=setInterval(updateRoom,1000)}
+async function updateRoom(){if(!roomCode||roomStarted)return;let r=await f('/privateRooms/'+roomCode);if(!r){$('roomMessage').textContent='Xona yopilgan.';return}$('friendCard').hidden=!r.guest;$('hostStatus').textContent=r.readyHost?'Ready':'Waiting...';$('friendStatus').textContent=r.readyGuest?'Ready':'Waiting...';$('roomMessage').textContent=r.guest?'Do‘stingiz xonaga qo‘shildi.':'Do‘stingizni kutyapmiz...';if(r.started&&r.gid){startPrivate(r.gid);return}if(r.readyHost&&r.readyGuest&&roomRole==='host')launchRoom()}
+async function readyRoom(){if(roomReady)return;roomReady=true;$('readyButton').disabled=true;$('readyButton').textContent='Ready ✓';await f('/privateRooms/'+roomCode,'PATCH',{[roomRole==='host'?'readyHost':'readyGuest']:true});updateRoom()}
+async function launchRoom(){let room=await f('/privateRooms/'+roomCode);if(!room||!room.guest)return;let gid='private_'+roomCode+'_'+Date.now();await f('/games/'+gid,'PUT',{w:room.host,b:room.guest,m:{}});await f('/privateRooms/'+roomCode,'PATCH',{started:true,gid});startPrivate(gid)}
+function startPrivate(g){if(roomStarted)return;roomStarted=true;clearInterval(roomPoll);startGame('private',roomRole==='host'?'w':'b',g)}
+async function leaveRoom(){clearInterval(roomPoll);if(roomCode){let r=await f('/privateRooms/'+roomCode);if(r){if(roomRole==='host')await f('/privateRooms/'+roomCode,'DELETE');else await f('/privateRooms/'+roomCode,'PATCH',{guest:null,readyGuest:false})}}roomCode=null;roomRole=null;roomStarted=false;show('menu')}
+$('createRoom').onclick=createRoom;$('joinRoom').onclick=joinRoom;$('readyButton').onclick=readyRoom;$('leaveRoom').onclick=leaveRoom;$('copyRoomCode').onclick=()=>{if(roomCode&&navigator.clipboard)navigator.clipboard.writeText(roomCode).then(()=>$('roomMessage').textContent='Kod nusxalandi')};
+$('mm').onclick=async()=>{if(mode==='private'&&!over){await f('/games/'+gameId+'/leave','PUT',ID);over='resign';resigner=mySide;finishGame();return}if(mode==='online'&&!over){await f('/games/'+gameId+'/r','PUT',mySide);over='resign';resigner=mySide;finishGame();return}clearInterval(poll);show('menu')};
+$('o1').onclick=()=>{$('ov').hidden=true;clearInterval(poll);if(mode==='private'&&roomCode)leaveRoom();else show('menu')};
+$('o2').onclick=()=>{$('ov').hidden=true;if(mode==='online')newSearch();else if(mode==='private'){leaveRoom()}else startGame('ai',mySide,null)};
+window.addEventListener('beforeunload',()=>{if(mode==='private'&&gameId&&!over)navigator.sendBeacon(DB+'/games/'+gameId+'/leave.json',new Blob([JSON.stringify(ID)],{type:'application/json'}))});
+show('menu');loadMyProfile();detectLocation();
+</script>
+</body></html>
